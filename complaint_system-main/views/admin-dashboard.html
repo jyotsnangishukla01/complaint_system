@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - Complaint Management System</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body class="bg-light">
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark shadow-sm">
+        <div class="container-fluid">
+            <a class="navbar-brand fw-bold" href="/admin-dashboard">
+                <i class="bi bi-shield-check"></i> Admin Panel
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto">
+                    <li class="nav-item">
+                        <a class="nav-link active" href="/admin-dashboard">
+                            <i class="bi bi-house"></i> Dashboard
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <span class="nav-link" id="userName"></span>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#" onclick="logout()">
+                            <i class="bi bi-box-arrow-right"></i> Logout
+                        </a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container-fluid py-4">
+        <div class="row mb-4">
+            <div class="col">
+                <h2 class="fw-bold">Complaint Management</h2>
+                <p class="text-muted">Manage and resolve student complaints</p>
+            </div>
+        </div>
+
+        <div class="row mb-4" id="statsContainer">
+            <div class="col-lg-3 col-md-6 mb-3">
+                <div class="card border-0 shadow-sm">
+                    <div class="card-body">
+                        <div class="d-flex align-items-center">
+                            <div class="flex-grow-1">
+                                <h6 class="text-muted mb-1">Total Complaints</h6>
+                                <h3 class="mb-0" id="totalCount">0</h3>
+                            </div>
+                            <div class="text-primary fs-1">
+                                <i class="bi bi-clipboard-data"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-3 col-md-6 mb-3">
+                <div class="card border-0 shadow-sm">
+                    <div class="card-body">
+                        <div class="d-flex align-items-center">
+                            <div class="flex-grow-1">
+                                <h6 class="text-muted mb-1">Pending</h6>
+                                <h3 class="mb-0 text-warning" id="pendingCount">0</h3>
+                            </div>
+                            <div class="text-warning fs-1">
+                                <i class="bi bi-exclamation-triangle"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-3 col-md-6 mb-3">
+                <div class="card border-0 shadow-sm">
+                    <div class="card-body">
+                        <div class="d-flex align-items-center">
+                            <div class="flex-grow-1">
+                                <h6 class="text-muted mb-1">In Progress</h6>
+                                <h3 class="mb-0 text-info" id="inProgressCount">0</h3>
+                            </div>
+                            <div class="text-info fs-1">
+                                <i class="bi bi-arrow-repeat"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-3 col-md-6 mb-3">
+                <div class="card border-0 shadow-sm">
+                    <div class="card-body">
+                        <div class="d-flex align-items-center">
+                            <div class="flex-grow-1">
+                                <h6 class="text-muted mb-1">Resolved</h6>
+                                <h3 class="mb-0 text-success" id="resolvedCount">0</h3>
+                            </div>
+                            <div class="text-success fs-1">
+                                <i class="bi bi-check-circle"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white py-3">
+                <div class="row align-items-center">
+                    <div class="col-md-3">
+                        <h5 class="mb-0">All Complaints</h5>
+                    </div>
+                    <div class="col-md-9">
+                        <div class="row g-2">
+                            <div class="col-md-3">
+                                <select class="form-select form-select-sm" id="statusFilter">
+                                    <option value="">All Status</option>
+                                    <option value="pending">Pending</option>
+                                    <option value="in_progress">In Progress</option>
+                                    <option value="resolved">Resolved</option>
+                                </select>
+                            </div>
+                            <div class="col-md-3">
+                                <select class="form-select form-select-sm" id="priorityFilter">
+                                    <option value="">All Priority</option>
+                                    <option value="low">Low</option>
+                                    <option value="medium">Medium</option>
+                                    <option value="high">High</option>
+                                    <option value="critical">Critical</option>
+                                </select>
+                            </div>
+                            <div class="col-md-3">
+                                <select class="form-select form-select-sm" id="categoryFilter">
+                                    <option value="">All Categories</option>
+                                </select>
+                            </div>
+                            <div class="col-md-3">
+                                <button class="btn btn-secondary btn-sm w-100" onclick="loadComplaints()">
+                                    <i class="bi bi-arrow-clockwise"></i> Refresh
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>ID</th>
+                                <th>Student</th>
+                                <th>Title</th>
+                                <th>Category</th>
+                                <th>Priority</th>
+                                <th>Status</th>
+                                <th>Date</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="complaintsTable">
+                            <tr>
+                                <td colspan="8" class="text-center py-4">
+                                    <div class="spinner-border text-primary" role="status">
+                                        <span class="visually-hidden">Loading...</span>
+                                    </div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="/js/main.js"></script>
+    <script>
+        checkAuth('admin');
+
+        const user = JSON.parse(localStorage.getItem('user'));
+        document.getElementById('userName').textContent = user.name;
+
+        async function loadCategories() {
+            try {
+                const token = localStorage.getItem('token');
+                const response = await fetch('/api/categories', {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+
+                if (response.ok) {
+                    const data = await response.json();
+                    const select = document.getElementById('categoryFilter');
+                    data.categories.forEach(category => {
+                        const option = document.createElement('option');
+                        option.value = category;
+                        option.textContent = category;
+                        select.appendChild(option);
+                    });
+                }
+            } catch (error) {
+                console.error('Failed to load categories');
+            }
+        }
+
+        async function loadComplaints() {
+            try {
+                const token = localStorage.getItem('token');
+                const status = document.getElementById('statusFilter').value;
+                const priority = document.getElementById('priorityFilter').value;
+                const category = document.getElementById('categoryFilter').value;
+
+                let url = '/api/complaints?';
+                if (status) url += `status=${status}&`;
+                if (priority) url += `priority=${priority}&`;
+                if (category) url += `category=${category}&`;
+
+                const response = await fetch(url, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+
+                if (response.ok) {
+                    const data = await response.json();
+                    displayComplaints(data.complaints);
+                    updateStatistics(data.statistics);
+                } else {
+                    document.getElementById('complaintsTable').innerHTML = '<tr><td colspan="8" class="text-center py-4 text-danger">Failed to load complaints</td></tr>';
+                }
+            } catch (error) {
+                document.getElementById('complaintsTable').innerHTML = '<tr><td colspan="8" class="text-center py-4 text-danger">Network error</td></tr>';
+            }
+        }
+
+        function displayComplaints(complaints) {
+            const tbody = document.getElementById('complaintsTable');
+
+            if (complaints.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="8" class="text-center py-4 text-muted">No complaints found</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = complaints.map(complaint => `
+                <tr>
+                    <td>${complaint.id}</td>
+                    <td>${escapeHtml(complaint.student_name)}<br><small class="text-muted">${escapeHtml(complaint.student_email)}</small></td>
+                    <td>${escapeHtml(complaint.title)}</td>
+                    <td><span class="badge bg-secondary">${escapeHtml(complaint.category)}</span></td>
+                    <td><span class="badge bg-${getPriorityColor(complaint.priority)}">${complaint.priority}</span></td>
+                    <td><span class="badge bg-${getStatusColor(complaint.status)}">${formatStatus(complaint.status)}</span></td>
+                    <td>${formatDate(complaint.created_at)}</td>
+                    <td>
+                        <a href="/admin-complaint-details/${complaint.id}" class="btn btn-sm btn-outline-primary">
+                            <i class="bi bi-eye"></i> View
+                        </a>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function updateStatistics(stats) {
+            document.getElementById('totalCount').textContent = stats.total;
+            document.getElementById('pendingCount').textContent = stats.pending;
+            document.getElementById('inProgressCount').textContent = stats.in_progress;
+            document.getElementById('resolvedCount').textContent = stats.resolved;
+        }
+
+        document.getElementById('statusFilter').addEventListener('change', loadComplaints);
+        document.getElementById('priorityFilter').addEventListener('change', loadComplaints);
+        document.getElementById('categoryFilter').addEventListener('change', loadComplaints);
+
+        loadCategories();
+        loadComplaints();
+    </script>
+</body>
+</html>

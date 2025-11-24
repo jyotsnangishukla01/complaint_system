@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Complaint Details - Admin Panel</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body class="bg-light">
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark shadow-sm">
+        <div class="container-fluid">
+            <a class="navbar-brand fw-bold" href="/admin-dashboard">
+                <i class="bi bi-shield-check"></i> Admin Panel
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto">
+                    <li class="nav-item">
+                        <a class="nav-link" href="/admin-dashboard">
+                            <i class="bi bi-house"></i> Dashboard
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <span class="nav-link" id="userName"></span>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#" onclick="logout()">
+                            <i class="bi bi-box-arrow-right"></i> Logout
+                        </a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container py-4">
+        <div class="row">
+            <div class="col-lg-8">
+                <div class="mb-3">
+                    <a href="/admin-dashboard" class="btn btn-outline-secondary">
+                        <i class="bi bi-arrow-left"></i> Back to Dashboard
+                    </a>
+                </div>
+
+                <div id="alertContainer"></div>
+                <div id="complaintDetailsContainer">
+                    <div class="text-center py-5">
+                        <div class="spinner-border text-primary" role="status">
+                            <span class="visually-hidden">Loading...</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-4">
+                <div class="card border-0 shadow-sm sticky-top" style="top: 20px;">
+                    <div class="card-header bg-dark text-white py-3">
+                        <h5 class="mb-0"><i class="bi bi-gear"></i> Update Status</h5>
+                    </div>
+                    <div class="card-body p-4">
+                        <form id="statusUpdateForm">
+                            <div class="mb-3">
+                                <label for="status" class="form-label">Status <span class="text-danger">*</span></label>
+                                <select class="form-select" id="status" required>
+                                    <option value="pending">Pending</option>
+                                    <option value="in_progress">In Progress</option>
+                                    <option value="resolved">Resolved</option>
+                                </select>
+                            </div>
+
+                            <div class="mb-3">
+                                <label for="admin_remark" class="form-label">Admin Remark</label>
+                                <textarea class="form-control" id="admin_remark" rows="4" placeholder="Add remarks or resolution notes"></textarea>
+                            </div>
+
+                            <button type="submit" class="btn btn-dark w-100" id="updateBtn">
+                                <span class="spinner-border spinner-border-sm d-none" id="updateSpinner"></span>
+                                <span id="updateText"><i class="bi bi-check-circle"></i> Update Status</span>
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="/js/main.js"></script>
+    <script>
+        checkAuth('admin');
+
+        const user = JSON.parse(localStorage.getItem('user'));
+        document.getElementById('userName').textContent = user.name;
+
+        const complaintId = window.location.pathname.split('/').pop();
+
+        async function loadComplaintDetails() {
+            try {
+                const token = localStorage.getItem('token');
+                const response = await fetch(`/api/complaints/${complaintId}`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+
+                if (response.ok) {
+                    const data = await response.json();
+                    displayComplaintDetails(data.complaint, data.history);
+                    document.getElementById('status').value = data.complaint.status;
+                    document.getElementById('admin_remark').value = data.complaint.admin_remark || '';
+                } else {
+                    document.getElementById('complaintDetailsContainer').innerHTML =
+                        '<div class="alert alert-danger">Failed to load complaint details</div>';
+                }
+            } catch (error) {
+                document.getElementById('complaintDetailsContainer').innerHTML =
+                    '<div class="alert alert-danger">Network error</div>';
+            }
+        }
+
+        function displayComplaintDetails(complaint, history) {
+            const container = document.getElementById('complaintDetailsContainer');
+
+            container.innerHTML = `
+                <div class="card border-0 shadow-sm mb-4">
+                    <div class="card-header bg-white py-3">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <h4 class="mb-0">Complaint #${complaint.id}</h4>
+                            <span class="badge bg-${getStatusColor(complaint.status)} fs-6">${formatStatus(complaint.status)}</span>
+                        </div>
+                    </div>
+                    <div class="card-body p-4">
+                        <div class="alert alert-light border mb-4">
+                            <h6 class="mb-2"><i class="bi bi-person-circle"></i> Student Information</h6>
+                            <p class="mb-1"><strong>Name:</strong> ${escapeHtml(complaint.student_name)}</p>
+                            <p class="mb-0"><strong>Email:</strong> ${escapeHtml(complaint.student_email)}</p>
+                        </div>
+
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <p class="mb-2"><strong>Category:</strong> <span class="badge bg-secondary">${escapeHtml(complaint.category)}</span></p>
+                            </div>
+                            <div class="col-md-6">
+                                <p class="mb-2"><strong>Priority:</strong> <span class="badge bg-${getPriorityColor(complaint.priority)}">${complaint.priority}</span></p>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <strong>Title:</strong>
+                            <h5 class="mt-2">${escapeHtml(complaint.title)}</h5>
+                        </div>
+
+                        <div class="mb-3">
+                            <strong>Description:</strong>
+                            <p class="mt-2 text-muted">${escapeHtml(complaint.description).replace(/\n/g, '<br>')}</p>
+                        </div>
+
+                        ${complaint.image_path ? `
+                        <div class="mb-3">
+                            <strong>Attachment:</strong><br>
+                            <img src="${complaint.image_path}" alt="Complaint attachment" class="img-fluid rounded mt-2" style="max-height: 400px;">
+                        </div>
+                        ` : ''}
+
+                        ${complaint.admin_remark ? `
+                        <div class="alert alert-info mb-3">
+                            <strong><i class="bi bi-info-circle"></i> Current Admin Remark:</strong>
+                            <p class="mb-0 mt-2">${escapeHtml(complaint.admin_remark)}</p>
+                        </div>
+                        ` : ''}
+
+                        <div class="row mt-4">
+                            <div class="col-md-6">
+                                <small class="text-muted">
+                                    <i class="bi bi-calendar"></i> Submitted: ${formatDate(complaint.created_at)}
+                                </small>
+                            </div>
+                            <div class="col-md-6 text-md-end">
+                                <small class="text-muted">
+                                    <i class="bi bi-clock-history"></i> Last Updated: ${formatDate(complaint.updated_at)}
+                                </small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                ${history.length > 0 ? `
+                <div class="card border-0 shadow-sm">
+                    <div class="card-header bg-white py-3">
+                        <h5 class="mb-0"><i class="bi bi-clock-history"></i> Status History</h5>
+                    </div>
+                    <div class="card-body p-4">
+                        <div class="timeline">
+                            ${history.map(h => `
+                                <div class="timeline-item mb-3">
+                                    <div class="d-flex">
+                                        <div class="flex-shrink-0">
+                                            <span class="badge bg-${getStatusColor(h.new_status)} rounded-circle p-2">
+                                                <i class="bi bi-arrow-right"></i>
+                                            </span>
+                                        </div>
+                                        <div class="flex-grow-1 ms-3">
+                                            <p class="mb-1">
+                                                Status changed from <strong>${formatStatus(h.old_status)}</strong> to
+                                                <strong>${formatStatus(h.new_status)}</strong>
+                                            </p>
+                                            <small class="text-muted">
+                                                by ${escapeHtml(h.changed_by_name)} (${h.changed_by_role}) • ${formatDate(h.changed_at)}
+                                            </small>
+                                        </div>
+                                    </div>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                </div>
+                ` : ''}
+            `;
+        }
+
+        document.getElementById('statusUpdateForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const status = document.getElementById('status').value;
+            const admin_remark = document.getElementById('admin_remark').value;
+
+            const updateBtn = document.getElementById('updateBtn');
+            const updateSpinner = document.getElementById('updateSpinner');
+            const updateText = document.getElementById('updateText');
+
+            updateBtn.disabled = true;
+            updateSpinner.classList.remove('d-none');
+            updateText.innerHTML = '<i class="bi bi-hourglass-split"></i> Updating...';
+
+            try {
+                const token = localStorage.getItem('token');
+                const response = await fetch(`/api/complaints/${complaintId}/status`, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`
+                    },
+                    body: JSON.stringify({ status, admin_remark })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    showAlert('Status updated successfully!', 'success');
+                    setTimeout(() => {
+                        loadComplaintDetails();
+                    }, 1000);
+                } else {
+                    showAlert(data.error || 'Failed to update status', 'danger');
+                }
+            } catch (error) {
+                showAlert('Network error. Please try again.', 'danger');
+            } finally {
+                updateBtn.disabled = false;
+                updateSpinner.classList.add('d-none');
+                updateText.innerHTML = '<i class="bi bi-check-circle"></i> Update Status';
+            }
+        });
+
+        loadComplaintDetails();
+    </script>
+</body>
+</html>
